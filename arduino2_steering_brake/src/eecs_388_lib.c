@@ -362,6 +362,9 @@ void uart_init()
 	UCSR0A |= (1 << U2X0);  //modify U2X0 only to set it in UCSR0A for double speed mode
     UCSR0B = (1 << RXEN0) | (1 << TXEN0 );   // Enable transmitter/receiver
 	UCSR0C = (1 << UCSZ01) | (1 << UCSZ00); // 8-bit data, leaves parity/stop/mode to defaults (no parity, 1 stop, async)
+
+	// Bonus 4 adapttation to UCSR0B based on ATmega328P datasheet section 19.10.3, page 160.
+	UCSR0B = UCSR0B | (1 << RXCIE0); // Enable the hardware necessary for UART recieve interrupts
 }
 
 // Snippet from Lab 9 eecs_388_lib.c lines 293-326

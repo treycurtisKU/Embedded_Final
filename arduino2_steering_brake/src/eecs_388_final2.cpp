@@ -17,19 +17,21 @@
 #define BLUE_11 GPIO_11
 
 // Snippet from Lab 9 eecs_388_interrupts.cpp lines 4-6
-// ADAPTED: Replace red/green selection with flashing enable, and start with flashing disabled.
+// ADAPTED: Start interrupt counter at zero and red flashing as off.
 volatile uint8_t interrupt_count = 0;
-volatile uint8_t flash_enabled = 0;
 volatile uint8_t led_state = 0;
 // End snippet from Lab 9 eecs_388_interrupts.cpp lines 4-6
 
-//Breaking distances
-#define no_break 0 //distance >200 cm (green)
+// Breaking distances
+#define no_break 0     // distance >200 cm (green)
 #define slight_break 1 // 100 < distance <= 200 cm (yellow)
-#define hard_break 2 //60 < distance <= 100cm (red)
-#define max_break 3 // distance <= 60cm (flash red)
-//Start off in no brake
+#define hard_break 2   // 60 < distance <= 100cm (red)
+#define max_break 3    // distance <= 60cm (flash red)
+// Start off in no brake
 volatile uint8_t braking_state = no_break;
+// Share distance received and status with the UART ISR
+volatile uint16_t received_distance = 0;
+volatile uint8_t distance_ready = 0;
 
 /*ServoMotor constants*/
 #define SERVO_PULSE_MAX (2400) /* 2400 us */
@@ -71,73 +73,38 @@ static void auto_brake()
   // Check the project document to understand the task
 
   uint16_t dist = 0;
-  // Snippet from Lab 4 eecs_388_tfmini.cpp lines 61-81, 107-109
-  // ADAPTED: Use AA/55 headers and XOR checksum; return on invalid packets.
-  uint8_t one = ser_read();
-  if (0xAA == one)
+
+  disable_interrupt();
+
+  if (distance_ready == 0)
   {
-    uint8_t two = ser_read();
-    if (0x55 == two)
-    {
-      uint8_t Dist_L = ser_read(); // third byte
-      uint8_t Dist_H = ser_read(); // fourth byte
-
-      uint8_t checksum = ser_read();
-
-      uint8_t sum = Dist_L ^ Dist_H;
-
-      if (checksum == sum)
-      {
-        dist = Dist_L | ((uint16_t)Dist_H << 8);
-      }
-      else
-      {
-        return;
-      }
-    }
-    else
-    {
-      return;
-    }
-  } // Extra else returns to prevent false conditions from breaking the program
-  else
-  {
-    return;
+    enable_interrupt();
+    return; //If the distance is not yet ready, stop here and start auto_brake() again to wait
   }
-  // End snippet from Lab 4 eecs_388_tfmini.cpp lines 61-81, 107-109
+
+  dist = received_distance;
+  distance_ready = 0;
+
+  enable_interrupt();
+  // End snippet from this project eecs_388_final2.cpp
 
   // Snippet from Lab 4 tfmini.cpp lines 83-106 (ADAPTED: New values for parameters, and new LED states)
   if (dist <= 60)
   {
-    gpio_write(GREEN_12, OFF);
-    gpio_write(BLUE_11, OFF);
-
-    // Red flashing (interrupt driven, supplemented by lab 9)
-    flash_enabled = 1;
+    // Breaking state
+    braking_state = max_break;
   }
   if (dist > 60 && dist <= 100)
   {
-    // Red static
-    flash_enabled = 0;
-    gpio_write(RED_13, ON);
-    gpio_write(GREEN_12, OFF);
-    gpio_write(BLUE_11, OFF);
+    braking_state = hard_break;
   }
   if (dist > 100 && dist <= 200)
   {
-    // Red static + green static = yellow static
-    flash_enabled = 0;
-    gpio_write(RED_13, ON);
-    gpio_write(GREEN_12, ON);
-    gpio_write(BLUE_11, OFF);
+    braking_state = slight_break;
   }
   if (dist > 200)
   {
-    // Green static
-    flash_enabled = 0;
-    gpio_write(RED_13, OFF);
-    gpio_write(GREEN_12, ON);
-    gpio_write(BLUE_11, OFF);
+    braking_state = no_break;
   }
   // End snippet from Lab 4 tfmini.cpp lines 83-106
 }
@@ -154,6 +121,9 @@ static void steering(int pos)
   // Task-4:
   // Your code goes here (Use Lab 05 for reference)
   // Check the project document to understand the task
+
+  // If pos is above 180 degrees, snap it back to 180. If below 0 degrees, snap back to 0 degrees.
+  pos = constrain(pos, MIN_ANGLE, MAX_ANGLE);
 
   // Snippet from Lab 5 eecs_388_pwm.cpp line 123-124
   // ADAPTED: Change from 30 to 5 degree increments, and lower the time per step from 309
@@ -260,7 +230,7 @@ void loop()
 
 // Snippet from Lab 9 eecs_388_interrupts.cpp lines 30, 49-65, 76
 // ADAPTED: Only need to toggle red, removed green logic
-ISR(TIMER2_COMPA_vect) // Runs when Timer2 reachers compare value. Handles brake LED timing
+ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including flashing red
 {
   // Snippet from Lab 9 eecs_388_interrupts.cpp lines 32-36
   // ADAPTED: Use Timer2 and count 50 one-millisecond ticks; toggle only red.
@@ -270,8 +240,11 @@ ISR(TIMER2_COMPA_vect) // Runs when Timer2 reachers compare value. Handles brake
   {
     // End snippet from Lab 9 eecs_388_interrupts.cpp lines 32-36
     interrupt_count = 0;
-    if (flash_enabled == 1)
+    if (braking_state == max_break)
     {
+      // Red flashing (interrupt driven, supplemented by lab 9)
+      gpio_write(GREEN_12, OFF);
+      gpio_write(BLUE_11, OFF);
       gpio_write(RED_13, led_state);
       if (led_state == 0)
       {
@@ -281,6 +254,27 @@ ISR(TIMER2_COMPA_vect) // Runs when Timer2 reachers compare value. Handles brake
       {
         led_state = 0;
       }
+    }
+    else if (braking_state == hard_break)
+    {
+      // Red static
+      gpio_write(RED_13, ON);
+      gpio_write(GREEN_12, OFF);
+      gpio_write(BLUE_11, OFF);
+    }
+    else if (braking_state == slight_break)
+    {
+      // Red static + green static = yellow static
+      gpio_write(RED_13, ON);
+      gpio_write(GREEN_12, ON);
+      gpio_write(BLUE_11, OFF);
+    }
+    else if (braking_state == no_break)
+    {
+      // Green static
+      gpio_write(RED_13, OFF);
+      gpio_write(GREEN_12, ON);
+      gpio_write(BLUE_11, OFF);
     }
   }
 }
@@ -312,5 +306,66 @@ ISR(TIMER1_COMPA_vect)
     servo_status = 0;
 
     set_cycles((servo_active_low_time / 4) - 1);
+  }
+}
+
+// Receive one UART byte per interrupt
+ISR(USART_RX_vect) // From ATmega328P header
+{
+  uint8_t errors = UCSR0A & 0b00011100; //read certain UCSR0A bits for any possible errors. ignore none error related bits
+  uint8_t byte = UDR0;
+  static uint8_t which_step = 0; // step 0 is the first header. 1= second header.2=distance low byte, 3=distance high byte. 4=checksum
+  static uint8_t Dist_L = 0;
+  static uint8_t Dist_H = 0;
+
+  if (errors != 0)
+  {
+    which_step = 0; //go back to the start if an error flag is detected at any point of the interrupt
+    return; // Discard this interrupt and try again.
+  }
+
+
+  if (which_step == 0)
+  {
+    if (byte == 0xAA) // We expect AA if it functions properly, and this will tell us where a packet starts
+    {
+      which_step = which_step + 1; // increment. if its not AA, we weren't on first header yet, and shouldn't continue
+    }
+  }
+  else if (which_step == 1)
+  {
+    if (byte == 0x55)
+    {
+      which_step = which_step + 1;
+    }
+    else if (byte != 0xAA)
+    {
+      which_step = 0; // Reset to waiting for first state if the packet is somewhere else in the mix
+    }
+  }
+  else if (which_step == 2)
+  {
+    Dist_L = byte;
+    which_step = which_step + 1;
+  }
+  else if (which_step == 3)
+  {
+    Dist_H = byte;
+    which_step = which_step + 1;
+  }
+  else if (which_step == 4)
+  {
+    uint8_t sum = Dist_L ^ Dist_H; // to verify against the current byte
+
+    if (sum == byte)
+    {
+      received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
+      distance_ready = 1;                                   // indicate that we have a complete reading ready.
+    }
+    which_step = 0; // reset to wait for fresh packet
+  }
+  else // shouldn't ever fire, but possible error handling
+  {
+    which_step = 0;
   }
 }
