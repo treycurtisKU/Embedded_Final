@@ -142,18 +142,21 @@ void loop()
 
     if (which_step == 0)
     {
-      if (byte == 'Y') // We expect Y from the sensor if it's working
+      if (byte == 'Y') // We expect Y if it functions properly, and this will tell us where a packet starts
       {
         which_step = which_step + 1; // increment. if its not Y, we weren't on first header yet, and shouldn't continue
       }
+
+      sum = byte; // Start a fresh checksum to be added on later
     }
     else if (which_step == 1)
     {
-      if (byte == 'Y')
+      if (byte == 'Z')
       {
         which_step = which_step + 1;
+        sum = sum + byte; // We need to calculate the check sum as we go in interrupts
       }
-      else
+      else if (byte != 'Y')
       {
         which_step = 0; // Reset to waiting for first state if the packet is somewhere else in the mix
       }
@@ -162,22 +165,47 @@ void loop()
     {
       Dist_L = byte;
       which_step = which_step + 1;
+      
+      sum = sum + byte;
     }
     else if (which_step == 3)
     {
       Dist_H = byte;
       which_step = which_step + 1;
+
+      sum = sum + byte;
     }
     else if (which_step == 4)
     {
-      uint8_t sum = Dist_L ^ Dist_H; // to verify against the current byte
-
       if (sum == byte)
       {
         received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
-        distance_ready = 1;                                   // indicate that we have a complete reading ready.
+        distance_ready = 1; // indicate that we have a complete reading ready.
       }
-      which_step = 0; // reset to wait for fresh packet
+
+      sum = sum + byte;
+    }
+    else if (which_step == 5)
+    {
+      sum = sum + byte;
+    }
+    else if (which_step == 6)
+    {
+      sum = sum + byte;
+    }
+    else if (which_step == 7)
+    {
+      sum = sum + byte;
+    }
+    else if (which_step == 8)
+    {
+      if (sum == byte)
+      {
+        received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
+        distance_ready = 1; // indicate that we have a complete reading ready.
+      }
+
+      which_step = 0;
     }
     else // shouldn't ever fire, but possible error handling
     {
