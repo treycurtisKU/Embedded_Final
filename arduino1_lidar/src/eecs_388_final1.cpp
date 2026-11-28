@@ -132,6 +132,8 @@ void loop()
     static uint8_t Dist_L = 0;
     static uint8_t Dist_H = 0;
 
+    static uint8_t sum = 0;
+
     if (errors != 0)
     {
       which_step = 0; // go back to the start if an error flag is detected at any point of the interrupt

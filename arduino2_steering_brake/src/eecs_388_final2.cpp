@@ -427,20 +427,19 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
         which_step = which_step + 1; // increment. if its not Y, we weren't on first header yet, and shouldn't continue
       }
 
-      sum = byte;
+      sum = byte; // Start a fresh checksum to be added on later
     }
     else if (which_step == 1)
     {
       if (byte == 'Z')
       {
         which_step = which_step + 1;
+        sum = sum + byte; // We need to calculate the check sum as we go in interrupts
       }
       else if (byte != 'Y')
       {
         which_step = 0; // Reset to waiting for first state if the packet is somewhere else in the mix
       }
-
-      sum = sum + byte;
     }
     else if (which_step == 2)
     {
@@ -463,7 +462,28 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
         received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
         distance_ready = 1; // indicate that we have a complete reading ready.
       }
-      which_step = 0; // reset to wait for fresh packet
+
+      sum = sum + byte;
+    }
+    else if (which_step == 5)
+    {
+      sum = sum + byte;
+    }
+    else if (which_step == 6)
+    {
+      sum = sum + byte;
+    }
+    else if (which_step == 7)
+    {
+      sum = sum + byte;
+    }
+    else if (which_step == 8)
+    {
+      if (sum == byte)
+      {
+        received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
+        distance_ready = 1; // indicate that we have a complete reading ready.
+      }
     }
     else // shouldn't ever fire, but possible error handling
     {
