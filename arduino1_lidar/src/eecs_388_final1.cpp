@@ -28,8 +28,8 @@ void sendDistance(uint16_t distance)
     uint8_t low = distance & 0xFF;         // lower byte
     uint8_t high = (distance >> 8) & 0xFF; // higher byte
 
-    ser_write(0xAA);       // first packet header
-    ser_write(0x55);       // second packet header
+    ser_write('Y');       // first packet header
+    ser_write('Y');       // second packet header
     ser_write(low);        // send lower byte
     ser_write(high);       // send higher byte
     ser_write(low ^ high); // send checksum

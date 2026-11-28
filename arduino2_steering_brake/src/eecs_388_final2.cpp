@@ -420,18 +420,18 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
 
     if (which_step == 0)
     {
-      if (byte == 0xAA) // We expect AA if it functions properly, and this will tell us where a packet starts
+      if (byte == 'Y') // We expect AA if it functions properly, and this will tell us where a packet starts
       {
         which_step = which_step + 1; // increment. if its not AA, we weren't on first header yet, and shouldn't continue
       }
     }
     else if (which_step == 1)
     {
-      if (byte == 0x55)
+      if (byte == 'Y')
       {
         which_step = which_step + 1;
       }
-      else if (byte != 0xAA)
+      else if (byte != 'Y')
       {
         which_step = 0; // Reset to waiting for first state if the packet is somewhere else in the mix
       }
