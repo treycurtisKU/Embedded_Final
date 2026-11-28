@@ -412,6 +412,8 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
     static uint8_t Dist_L = 0;
     static uint8_t Dist_H = 0;
 
+    static uint8_t sum = 0;
+
     if (errors != 0)
     {
       which_step = 0; // go back to the start if an error flag is detected at any point of the interrupt
@@ -420,10 +422,12 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
 
     if (which_step == 0)
     {
-      if (byte == 'Y') // We expect AA if it functions properly, and this will tell us where a packet starts
+      if (byte == 'Y') // We expect Y if it functions properly, and this will tell us where a packet starts
       {
-        which_step = which_step + 1; // increment. if its not AA, we weren't on first header yet, and shouldn't continue
+        which_step = which_step + 1; // increment. if its not Y, we weren't on first header yet, and shouldn't continue
       }
+
+      sum = byte;
     }
     else if (which_step == 1)
     {
@@ -431,29 +435,33 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
       {
         which_step = which_step + 1;
       }
-      else if (byte != 'Y')
+      else if (byte != 'Z')
       {
         which_step = 0; // Reset to waiting for first state if the packet is somewhere else in the mix
       }
+
+      sum = sum + byte;
     }
     else if (which_step == 2)
     {
       Dist_L = byte;
       which_step = which_step + 1;
+      
+      sum = sum + byte;
     }
     else if (which_step == 3)
     {
       Dist_H = byte;
       which_step = which_step + 1;
+
+      sum = sum + byte;
     }
     else if (which_step == 4)
     {
-      uint8_t sum = Dist_L ^ Dist_H; // to verify against the current byte
-
       if (sum == byte)
       {
         received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
-        distance_ready = 1;                                   // indicate that we have a complete reading ready.
+        distance_ready = 1; // indicate that we have a complete reading ready.
       }
       which_step = 0; // reset to wait for fresh packet
     }
