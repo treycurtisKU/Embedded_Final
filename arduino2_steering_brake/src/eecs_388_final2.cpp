@@ -431,11 +431,11 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
     }
     else if (which_step == 1)
     {
-      if (byte == 'Y')
+      if (byte == 'Z')
       {
         which_step = which_step + 1;
       }
-      else if (byte != 'Z')
+      else if (byte != 'Y')
       {
         which_step = 0; // Reset to waiting for first state if the packet is somewhere else in the mix
       }
