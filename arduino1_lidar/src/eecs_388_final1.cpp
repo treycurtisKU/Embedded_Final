@@ -151,12 +151,12 @@ void loop()
     }
     else if (which_step == 1)
     {
-      if (byte == 'Z')
+      if (byte == 'Y')
       {
         which_step = which_step + 1;
         sum = sum + byte; // We need to calculate the check sum as we go in interrupts
       }
-      else if (byte != 'Y')
+      else
       {
         which_step = 0; // Reset to waiting for first state if the packet is somewhere else in the mix
       }

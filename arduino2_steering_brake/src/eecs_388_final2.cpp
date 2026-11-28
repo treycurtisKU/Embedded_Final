@@ -463,29 +463,7 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
         distance_ready = 1; // indicate that we have a complete reading ready.
       }
 
-      sum = sum + byte;
-    }
-    else if (which_step == 5)
-    {
-      sum = sum + byte;
-    }
-    else if (which_step == 6)
-    {
-      sum = sum + byte;
-    }
-    else if (which_step == 7)
-    {
-      sum = sum + byte;
-    }
-    else if (which_step == 8)
-    {
-      if (sum == byte)
-      {
-        received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
-        distance_ready = 1; // indicate that we have a complete reading ready.
-      }
-
-      which_step = 0;
+      which_step = 0
     }
     else // shouldn't ever fire, but possible error handling
     {
