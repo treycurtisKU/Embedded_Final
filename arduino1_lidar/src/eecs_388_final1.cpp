@@ -177,12 +177,6 @@ void loop()
     }
     else if (which_step == 4)
     {
-      if (sum == byte)
-      {
-        received_distance = Dist_L | ((uint16_t)Dist_H << 8); // store the high and low byte of distance reading as 1 variable
-        distance_ready = 1; // indicate that we have a complete reading ready.
-      }
-
       sum = sum + byte;
       which_step = which_step + 1;
     }

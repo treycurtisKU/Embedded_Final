@@ -463,7 +463,7 @@ ISR(TIMER2_COMPA_vect) // Timer2 will control all brake LED states, including fl
         distance_ready = 1; // indicate that we have a complete reading ready.
       }
 
-      which_step = 0
+      which_step = 0;
     }
     else // shouldn't ever fire, but possible error handling
     {
