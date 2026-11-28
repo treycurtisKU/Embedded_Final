@@ -184,18 +184,22 @@ void loop()
       }
 
       sum = sum + byte;
+      which_step = which_step + 1;
     }
     else if (which_step == 5)
     {
       sum = sum + byte;
+      which_step = which_step + 1;
     }
     else if (which_step == 6)
     {
       sum = sum + byte;
+      which_step = which_step + 1;
     }
     else if (which_step == 7)
     {
       sum = sum + byte;
+      which_step = which_step + 1;
     }
     else if (which_step == 8)
     {
