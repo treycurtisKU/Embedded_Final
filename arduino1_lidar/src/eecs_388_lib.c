@@ -218,6 +218,17 @@ void gpio_write(uint8_t pin, uint8_t val)
 	return;
 }
 
+// Copied from Arduino 2's .c
+void enable_interrupt(void)
+{
+	sei(); // set SREG I-bit
+}
+
+void disable_interrupt(void)
+{
+	cli(); // clear SREG I-bit
+}
+
 // Snippet from Lab 4 eecs_388_lib.c lines 173-186
 void uart_init()
 {
