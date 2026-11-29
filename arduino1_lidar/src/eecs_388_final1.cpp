@@ -10,6 +10,10 @@
 // task 3 setup
 uint16_t dist = 0; /*globally declared - LIDAR distance data is 16 bits. */
 
+// Variables to support interrupt based Lidar <--> Arduino 1 communication
+volatile uint16_t received_distance = 0;
+volatile uint8_t distance_ready = 0;
+
 unsigned long lastSendTime = 0;
 const unsigned long SEND_INTERVAL = 200; // sends data every 200ms
 
@@ -38,6 +42,7 @@ void sendDistance(uint16_t distance)
 void setup()
 {
     uart_init();
+    UCSR0B = UCSR0B | (1 << RXCIE0); // Enable UART recieve interrupt to hear the lidar
 
     return;
 }
@@ -80,33 +85,14 @@ void loop()
                 - Send the distance to Arduino2
         */
 
-        // Snippet from Lab 4 tfmini.cpp lines 61-81
-        uint8_t one = ser_read();
-        if ('Y' == one)
+        disable_interrupt();
+        if (distance_ready == 1)
         {
-            uint8_t two = ser_read();
-            if ('Y' == two)
-            {
-                uint8_t Dist_L = ser_read(); // third byte
-                uint8_t Dist_H = ser_read(); // fourth byte
-
-                uint8_t five = ser_read();
-                uint8_t six = ser_read();
-                uint8_t seven = ser_read();
-                uint8_t eight = ser_read();
-                uint8_t NINE = ser_read();
-
-                uint8_t sum = one + two + Dist_L + Dist_H + five + six + seven + eight;
-
-                if (NINE == sum)
-                {
-
-                    dist = Dist_L | ((uint16_t)Dist_H << 8);
-                    validFrame = true;
-                }
-            }
+            dist = received_distance;
+            distance_ready = 0;
+            validFrame = true;
         }
-        // End snippet from Lab 4 tfmini.cpp lines 61-81
+        enable_interrupt();
 
         // task 3 sending distance every 200 ms
         unsigned long currentTime = millis(); // get number of milliseconds since the arudino board 1 started

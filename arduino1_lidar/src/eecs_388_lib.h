@@ -44,6 +44,8 @@ void ser_printline(const char *str);
 char ser_read();
 void ser_write(const char c);
 void uart_init();
+void enable_interrupt(void);
+void disable_interrupt(void);
 
 #ifdef __cplusplus
 }
